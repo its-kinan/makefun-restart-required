@@ -1,18 +1,23 @@
-// makefun-restart-required: writes one brutally honest
-// "Restart Required to Install Updates" popup line to entry.txt.
-// Deterministic: no network, no clock, no randomness — same bytes every run.
-// Output dir: $OUTPUT_DIR, falling back to /output (the grader's mount).
-// Input dir: $INPUT_DIR, falling back to /input (this bounty ships no
-// input data, so nothing is read from it).
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const LINE =
-  "Restart required. Your 40 unsaved tabs have already accepted on your behalf — right in the middle of the one paragraph that mattered.";
+// Resolve a directory through the full env-var chain: the canonical
+// MAKEFUN_ name first, then the short name, then the literal fallback.
+// An empty or whitespace-only variable counts as unset and falls through.
+function pickDir(canonical: string, short: string, fallback: string): string {
+  for (const name of [canonical, short]) {
+    const value = process.env[name];
+    if (value !== undefined && value.trim() !== "") return value.trim();
+  }
+  return fallback;
+}
 
-const inputDir = process.env.INPUT_DIR || "/input";
-void inputDir; // No input data for this bounty; the dir is resolved, not read.
+const outputDir = pickDir("MAKEFUN_OUTPUT_DIR", "OUTPUT_DIR", "/output");
+const inputDir = pickDir("MAKEFUN_INPUT_DIR", "INPUT_DIR", "/input");
+void inputDir; // The task supplies no input data; the dir is resolved, not used.
 
-const outputDir = process.env.OUTPUT_DIR || "/output";
+const line =
+  "Restart required to install updates. Your 40 unsaved tabs, including the essay due at midnight, will be sacrificed to a security patch nobody asked for.";
+
 mkdirSync(outputDir, { recursive: true });
-writeFileSync(join(outputDir, "entry.txt"), LINE, "utf8");
+writeFileSync(join(outputDir, "entry.txt"), line, "utf8");
